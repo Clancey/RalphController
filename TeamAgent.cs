@@ -25,6 +25,7 @@ public class TeamAgent : IDisposable
     private TaskStore? _taskStore;
     private MessageBus? _messageBus;
     private MergeManager? _mergeManager;
+    private SemaphoreSlim? _mergeLock;
     private CancellationTokenSource? _stopCts;
     private CancellationTokenSource? _forceStopCts;
     private bool _shutdownRequested;
@@ -149,6 +150,14 @@ public class TeamAgent : IDisposable
     public void SetMergeManager(MergeManager mergeManager)
     {
         _mergeManager = mergeManager;
+    }
+
+    /// <summary>
+    /// Set a shared merge lock to serialize merges across agents
+    /// </summary>
+    public void SetMergeLock(SemaphoreSlim mergeLock)
+    {
+        _mergeLock = mergeLock;
     }
 
     private void OnTaskUnblocked(AgentTask task)
@@ -292,15 +301,40 @@ public class TeamAgent : IDisposable
                 Statistics.TasksCompleted++;
                 OnTaskComplete?.Invoke(task, taskResult);
 
-                if (_teamConfig.UseWorktrees)
+                var modelInfo = _assignedModel != null
+                    ? $" ({_assignedModel.Provider}/{_assignedModel.Model})"
+                    : "";
+                await _gitManager.CommitWorktreeAsync(
+                    _worktreePath,
+                    $"[{Statistics.Name}]{modelInfo} {task.Title ?? task.Description}",
+                    cancellationToken);
+
+                // Merge back to target branch immediately so work isn't lost
+                try
                 {
-                    var modelInfo = _assignedModel != null
-                        ? $" ({_assignedModel.Provider}/{_assignedModel.Model})"
-                        : "";
-                    await _gitManager.CommitWorktreeAsync(
-                        _worktreePath,
-                        $"[{Statistics.Name}]{modelInfo} {task.Title ?? task.Description}",
-                        cancellationToken);
+                    if (_mergeLock != null)
+                        await _mergeLock.WaitAsync(cancellationToken);
+                    try
+                    {
+                        var mergeResult = await MergeAsync(cancellationToken);
+                        if (mergeResult.Success)
+                        {
+                            OnOutput?.Invoke($"Merged task: {task.Title ?? task.Description}");
+                        }
+                        else
+                        {
+                            OnError?.Invoke($"Merge failed for task {task.TaskId}: {mergeResult.Error}");
+                        }
+                    }
+                    finally
+                    {
+                        _mergeLock?.Release();
+                    }
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception mergeEx)
+                {
+                    OnError?.Invoke($"Merge error for task {task.TaskId}: {mergeEx.Message}");
                 }
             }
             else
@@ -694,6 +728,14 @@ public class TeamAgent : IDisposable
             if (result.Success)
             {
                 Statistics.MergesSucceeded++;
+
+                // After squash-merge, the branch was deleted. Recreate it at target HEAD
+                // so the worktree is ready for the next task.
+                await _gitManager.RunGitCommandAsync(_gitManager.RepositoryRoot,
+                    $"branch {_branchName} {targetBranch}", cancellationToken);
+                // Update worktree to the new branch HEAD
+                await _gitManager.RunGitCommandAsync(_worktreePath,
+                    $"reset --hard {targetBranch}", cancellationToken);
             }
             else if (result.Conflicts?.Count > 0)
             {

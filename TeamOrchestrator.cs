@@ -311,8 +311,16 @@ public class TeamOrchestrator : IDisposable
         var existingStats = _taskStore.GetStatistics();
         if (existingStats.Total > 0 && existingStats.Pending > 0)
         {
-            OnOutput?.Invoke($"Restored {existingStats.Total} tasks from previous session");
+            OnOutput?.Invoke($"Restored {existingStats.Total} tasks from previous session ({existingStats.Pending} pending, {existingStats.Completed} completed, {existingStats.Failed} failed)");
             return _taskStore.GetAll().ToList();
+        }
+
+        // Stale tasks from a previous completed/crashed run — clear them
+        // before decomposing fresh so old failures don't block the new run.
+        if (existingStats.Total > 0)
+        {
+            OnOutput?.Invoke($"Clearing {existingStats.Total} stale tasks from previous run (no pending work)");
+            _taskStore.Clear();
         }
 
         var tasks = new List<AgentTask>();
@@ -389,6 +397,7 @@ public class TeamOrchestrator : IDisposable
 
             agent.SetTaskStore(_taskStore);
             agent.SetMergeManager(_mergeManager);
+            agent.SetMergeLock(_mergeSemaphore);
 
             var mailboxDir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),

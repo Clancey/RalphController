@@ -662,7 +662,7 @@ public class ConsoleUI : IDisposable
                 _injectOptions.AddRange(new[] { "sonnet", "opus", "haiku", "Enter custom..." });
                 break;
             case "Codex":
-                _injectOptions.AddRange(new[] { "o3", "o1", "gpt-5.2-codex", "gpt-5.1-codex", "Enter custom..." });
+                _injectOptions.AddRange(new[] { "o3", "o1", "gpt-5.3-codex", "gpt-5.2-codex", "gpt-5.1-codex", "Enter custom..." });
                 break;
             case "Copilot":
                 try
@@ -677,12 +677,12 @@ public class ConsoleUI : IDisposable
                     }
                     else
                     {
-                        _injectOptions.AddRange(new[] { "gpt-5", "gpt-5-mini", "gpt-5.1", "gpt-5.2", "claude-sonnet-4.5", "claude-opus-4.5", "claude-opus-4.6", "gemini-2.5-pro" });
+                        _injectOptions.AddRange(new[] { "gpt-5", "gpt-5-mini", "gpt-5.1", "gpt-5.2", "gpt-5.3", "claude-sonnet-4.5", "claude-opus-4.5", "claude-opus-4.6", "gemini-2.5-pro" });
                     }
                 }
                 catch
                 {
-                    _injectOptions.AddRange(new[] { "gpt-5", "gpt-5-mini", "gpt-5.1", "gpt-5.2", "claude-sonnet-4.5", "claude-opus-4.5", "claude-opus-4.6", "gemini-2.5-pro" });
+                    _injectOptions.AddRange(new[] { "gpt-5", "gpt-5-mini", "gpt-5.1", "gpt-5.2", "gpt-5.3", "claude-sonnet-4.5", "claude-opus-4.5", "claude-opus-4.6", "gemini-2.5-pro" });
                 }
                 _injectOptions.Add("Enter custom...");
                 break;

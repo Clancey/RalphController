@@ -62,12 +62,14 @@ static async Task<List<string>> GetCodexModels()
     // Known Codex models from https://developers.openai.com/codex/models
     var knownCodexModels = new List<string>
     {
-        "gpt-5.2-codex",      // Most advanced agentic coding model
+        "gpt-5.3-codex",      // Most advanced agentic coding model
+        "gpt-5.3",
+        "gpt-5.2-codex",
+        "gpt-5.2",
         "gpt-5.1-codex-max",
         "gpt-5.1-codex-mini",
-        "gpt-5.2",
-        "gpt-5.1",
         "gpt-5.1-codex",
+        "gpt-5.1",
         "gpt-5-codex",
         "gpt-5-codex-mini",
         "gpt-5"
@@ -521,7 +523,7 @@ static async Task<List<string>> GetCopilotSdkModels()
     // Try to fetch available models from the SDK at runtime
     var fallbackModels = new List<string>
     {
-        "gpt-5", "gpt-5-mini", "gpt-5.1", "gpt-5.2",
+        "gpt-5", "gpt-5-mini", "gpt-5.1", "gpt-5.2", "gpt-5.3",
         "claude-sonnet-4.5", "claude-opus-4.5", "claude-opus-4.6",
         "gemini-2.5-pro"
     };

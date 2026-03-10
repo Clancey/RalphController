@@ -12,7 +12,7 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>ralph</ToolCommandName>
     <PackageId>RalphController</PackageId>
-    <Version>1.0.1</Version>
+    <Version>1.0.3</Version>
     <Authors>Clancey</Authors>
     <Description>Autonomous AI coding loop controller - runs Claude, Codex, or Copilot in a continuous loop to build your project</Description>
     <PackageProjectUrl>https://github.com/clancey/RalphController</PackageProjectUrl>

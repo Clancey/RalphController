@@ -152,16 +152,13 @@ public class TaskAgent : IDisposable
                 allFiles.AddRange(codeResult.FilesModified);
 
                 // Commit after code phase
-                if (_teamConfig.UseWorktrees)
-                {
-                    var modelInfo = _assignedModel != null
-                        ? $" ({_assignedModel.Provider}/{_assignedModel.Model})"
-                        : "";
-                    await _gitManager.CommitWorktreeAsync(
-                        _worktreePath,
-                        $"[{_agentId}]{modelInfo} {_task.Title ?? _task.Description}",
-                        cancellationToken);
-                }
+                var modelInfo = _assignedModel != null
+                    ? $" ({_assignedModel.Provider}/{_assignedModel.Model})"
+                    : "";
+                await _gitManager.CommitWorktreeAsync(
+                    _worktreePath,
+                    $"[{_agentId}]{modelInfo} {_task.Title ?? _task.Description}",
+                    cancellationToken);
             }
 
             // Phase 3: Verify

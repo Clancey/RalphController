@@ -58,7 +58,7 @@ public class CopilotSdkClient : IAsyncDisposable, IDisposable
             var options = new CopilotClientOptions();
             if (!string.IsNullOrEmpty(_githubToken))
             {
-                options.GithubToken = _githubToken;
+                options.GitHubToken = _githubToken;
             }
 
             _client = new CopilotClient(options);

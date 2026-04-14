@@ -72,25 +72,25 @@ public class ProjectScaffolder
         // Generate agents.md
         if (!structure.HasAgentsMd || ForceOverwrite)
         {
-            success &= await ScaffoldFileAsync("agents.md", ScaffoldPrompts.GetAgentsMdPrompt(context), cancellationToken);
+            success &= await ScaffoldFileAsync("agents.md", ScaffoldPrompts.GetAgentsMdPrompt(context, _config.AgentsFilePath), cancellationToken);
         }
 
         // Generate specs files
         if (!structure.HasSpecsDirectory || !Directory.EnumerateFiles(_config.SpecsDirectoryPath, "*.md").Any() || ForceOverwrite)
         {
-            success &= await ScaffoldFileAsync("specs/", ScaffoldPrompts.GetSpecsDirectoryPrompt(context), cancellationToken);
+            success &= await ScaffoldFileAsync("specs/", ScaffoldPrompts.GetSpecsDirectoryPrompt(context, _config.SpecsDirectoryPath), cancellationToken);
         }
 
         // Generate prompt.md
         if (!structure.HasPromptMd || ForceOverwrite)
         {
-            success &= await ScaffoldFileAsync("prompt.md", ScaffoldPrompts.GetPromptMdPrompt(context), cancellationToken);
+            success &= await ScaffoldFileAsync("prompt.md", ScaffoldPrompts.GetPromptMdPrompt(context, _config.PromptFilePath), cancellationToken);
         }
 
         // Generate implementation_plan.md
         if (!structure.HasImplementationPlan || ForceOverwrite)
         {
-            success &= await ScaffoldFileAsync("implementation_plan.md", ScaffoldPrompts.GetImplementationPlanPrompt(context), cancellationToken);
+            success &= await ScaffoldFileAsync("implementation_plan.md", ScaffoldPrompts.GetImplementationPlanPrompt(context, _config.PlanFilePath, _config.SpecsDirectoryPath), cancellationToken);
         }
 
         return success;
@@ -135,6 +135,16 @@ public class ProjectScaffolder
                 }
             }
 
+            // Fallback: if the agent wrote the file to the wrong location
+            // (e.g. it inferred a path from the spec content rather than the
+            // target absolute path we gave it), find the misplaced file and
+            // move it to where Ralph expects it.
+            var relocated = TryRelocateMisplacedScaffold(fileName);
+            if (relocated)
+            {
+                OnOutput?.Invoke($"[INFO] Relocated misplaced {fileName} to expected location.");
+            }
+
             OnScaffoldComplete?.Invoke(fileName, result.Success);
             return result.Success;
         }
@@ -148,6 +158,66 @@ public class ProjectScaffolder
         {
             process.Dispose();
         }
+    }
+
+    /// <summary>
+    /// If the agent created the requested scaffold file under a subdirectory
+    /// of the project (instead of at the expected root location), move it.
+    /// Returns true if a relocation occurred.
+    /// </summary>
+    private bool TryRelocateMisplacedScaffold(string fileName)
+    {
+        // Only handle the fixed scaffold files; "specs/" is a directory case.
+        var expectedPath = fileName switch
+        {
+            "agents.md" => _config.AgentsFilePath,
+            "prompt.md" => _config.PromptFilePath,
+            "implementation_plan.md" => _config.PlanFilePath,
+            _ => null
+        };
+        if (expectedPath is null) return false;
+
+        // If the file already exists at the expected location, nothing to do.
+        if (File.Exists(expectedPath)) return false;
+
+        var projectRoot = _config.ProjectFilesDirectory;
+        if (!Directory.Exists(projectRoot)) return false;
+
+        try
+        {
+            // Search for any matching file under the project root.
+            var matches = Directory.EnumerateFiles(projectRoot, fileName, SearchOption.AllDirectories)
+                .Where(p => !string.Equals(Path.GetFullPath(p), Path.GetFullPath(expectedPath), StringComparison.OrdinalIgnoreCase))
+                .Select(p => new FileInfo(p))
+                // Skip files inside specs/ — those are spec content, not scaffolds.
+                .Where(fi => !IsUnderDirectory(fi.FullName, _config.SpecsDirectoryPath))
+                .OrderByDescending(fi => fi.LastWriteTimeUtc)
+                .ToList();
+
+            if (matches.Count == 0) return false;
+
+            var newest = matches[0];
+            var expectedDir = Path.GetDirectoryName(expectedPath);
+            if (!string.IsNullOrEmpty(expectedDir) && !Directory.Exists(expectedDir))
+            {
+                Directory.CreateDirectory(expectedDir);
+            }
+
+            File.Move(newest.FullName, expectedPath);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            OnOutput?.Invoke($"[WARN] Failed to relocate misplaced {fileName}: {ex.Message}");
+            return false;
+        }
+    }
+
+    private static bool IsUnderDirectory(string filePath, string directory)
+    {
+        var fileFull = Path.GetFullPath(filePath);
+        var dirFull = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        return fileFull.StartsWith(dirFull, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

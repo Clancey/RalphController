@@ -9,8 +9,18 @@ public static class ScaffoldPrompts
     /// <summary>
     /// Generates the prompt for creating agents.md
     /// </summary>
-    public static string GetAgentsMdPrompt(string projectContext) => $"""
+    public static string GetAgentsMdPrompt(string projectContext, string targetFilePath) => $"""
         You are setting up a new project for autonomous AI development.
+
+        TARGET FILE PATH (write here, exactly):
+        {targetFilePath}
+
+        CRITICAL FILE LOCATION RULES:
+        - Write the file to the absolute path above and ONLY that path.
+        - Do NOT infer a different path from anything in PROJECT CONTEXT below.
+        - PROJECT CONTEXT may reference subdirectories (e.g. samples/foo/agents.md);
+          those are NOT your target. Your target is the absolute path above.
+        - Do not create the file under any other directory.
 
         PROJECT CONTEXT:
         {projectContext}
@@ -69,39 +79,60 @@ public static class ScaffoldPrompts
         - Keep practical and actionable
         - Keep under 100 lines if possible
 
-        Write the file to agents.md
+        Write the file to the absolute path specified at the top: {targetFilePath}
         """;
 
     /// <summary>
     /// Generates the prompt for creating the specs directory
     /// </summary>
-    public static string GetSpecsDirectoryPrompt(string projectContext) => $"""
+    public static string GetSpecsDirectoryPrompt(string projectContext, string targetSpecsDirectory) => $"""
         You are setting up a new project for autonomous AI development.
+
+        TARGET SPECS DIRECTORY (write all spec files here, exactly):
+        {targetSpecsDirectory}
+
+        CRITICAL FILE LOCATION RULES:
+        - All spec files must be created inside the absolute directory above.
+        - Do NOT infer a different path from anything in PROJECT CONTEXT below.
+        - PROJECT CONTEXT may reference other spec directories (e.g. samples/foo/specs/);
+          those are NOT your target. Your target is the absolute directory above.
 
         PROJECT CONTEXT:
         {projectContext}
 
-        Create a specs/ directory with initial specification files.
+        Create initial specification files inside the target specs directory.
 
         Specs are the source of truth for what needs to be built. Each spec file describes:
         - What the feature/component should do
         - Technical requirements
         - Acceptance criteria
 
-        Based on the project context, create:
-        1. specs/README.md - explaining how to write specs for this project
-        2. specs/overview.md - a high-level spec describing the project goals and architecture
+        Based on the project context, create files inside {targetSpecsDirectory}:
+        1. README.md - explaining how to write specs for this project
+        2. overview.md - a high-level spec describing the project goals and architecture
         3. Any additional spec files for major features you can identify
 
         The specs should be detailed enough that an agent can implement from them,
         but concise enough to fit in context. Follow the principle: specs + stdlib = generate.
+
+        Write all files inside the absolute directory specified at the top: {targetSpecsDirectory}
         """;
 
     /// <summary>
     /// Generates the prompt for creating prompt.md
     /// </summary>
-    public static string GetPromptMdPrompt(string projectContext) => $"""
+    public static string GetPromptMdPrompt(string projectContext, string targetFilePath) => $"""
         You are setting up a new project for autonomous AI development.
+
+        TARGET FILE PATH (write here, exactly):
+        {targetFilePath}
+
+        CRITICAL FILE LOCATION RULES:
+        - Write the file to the absolute path above and ONLY that path.
+        - Do NOT infer a different path from anything in PROJECT CONTEXT below.
+        - PROJECT CONTEXT may reference subdirectories (e.g. samples/foo/prompt.md);
+          those are NOT your target. Your target is the absolute path above.
+        - Do not create the file under any other directory.
 
         PROJECT CONTEXT:
         {projectContext}
@@ -179,19 +210,29 @@ public static class ScaffoldPrompts
 
         Customize the prompt for this specific project type based on the context.
 
-        Write the file to prompt.md
+        Write the file to the absolute path specified at the top: {targetFilePath}
         """;
 
     /// <summary>
     /// Generates the prompt for creating implementation_plan.md
     /// </summary>
-    public static string GetImplementationPlanPrompt(string projectContext) => $"""
+    public static string GetImplementationPlanPrompt(string projectContext, string targetFilePath, string specsDirectory) => $"""
         You are setting up a new project for autonomous AI development.
+
+        TARGET FILE PATH (write here, exactly):
+        {targetFilePath}
+
+        CRITICAL FILE LOCATION RULES:
+        - Write the file to the absolute path above and ONLY that path.
+        - Do NOT infer a different path from anything in PROJECT CONTEXT below.
+        - PROJECT CONTEXT may reference subdirectories (e.g. samples/foo/implementation_plan.md);
+          those are NOT your target. Your target is the absolute path above.
+        - Do not create the file under any other directory.
 
         PROJECT CONTEXT:
         {projectContext}
 
-        IMPORTANT: First, read the specs/* directory to understand what needs to be built.
+        IMPORTANT: First, read the spec files inside {specsDirectory} to understand what needs to be built.
         The implementation plan MUST be derived from the current specs, not from assumptions.
 
         Create an implementation_plan.md file - the TODO list for the project.
@@ -253,6 +294,6 @@ public static class ScaffoldPrompts
 
         Keep items brief - one line each. This file is the agent's memory across iterations.
 
-        Write the file to implementation_plan.md
+        Write the file to the absolute path specified at the top: {targetFilePath}
         """;
 }

@@ -139,7 +139,7 @@ public class ProjectScaffolder
             // (e.g. it inferred a path from the spec content rather than the
             // target absolute path we gave it), find the misplaced file and
             // move it to where Ralph expects it.
-            var relocated = TryRelocateMisplacedScaffold(fileName);
+            var relocated = TryRelocateMisplacedScaffold(fileName, ForceOverwrite);
             if (relocated)
             {
                 OnOutput?.Invoke($"[INFO] Relocated misplaced {fileName} to expected location.");
@@ -165,7 +165,7 @@ public class ProjectScaffolder
     /// of the project (instead of at the expected root location), move it.
     /// Returns true if a relocation occurred.
     /// </summary>
-    private bool TryRelocateMisplacedScaffold(string fileName)
+    private bool TryRelocateMisplacedScaffold(string fileName, bool overwriteExpected = false)
     {
         // Only handle the fixed scaffold files; "specs/" is a directory case.
         var expectedPath = fileName switch
@@ -176,9 +176,6 @@ public class ProjectScaffolder
             _ => null
         };
         if (expectedPath is null) return false;
-
-        // If the file already exists at the expected location, nothing to do.
-        if (File.Exists(expectedPath)) return false;
 
         var projectRoot = _config.ProjectFilesDirectory;
         if (!Directory.Exists(projectRoot)) return false;
@@ -197,13 +194,15 @@ public class ProjectScaffolder
             if (matches.Count == 0) return false;
 
             var newest = matches[0];
+            if (File.Exists(expectedPath) && !overwriteExpected) return false;
+
             var expectedDir = Path.GetDirectoryName(expectedPath);
             if (!string.IsNullOrEmpty(expectedDir) && !Directory.Exists(expectedDir))
             {
                 Directory.CreateDirectory(expectedDir);
             }
 
-            File.Move(newest.FullName, expectedPath);
+            File.Move(newest.FullName, expectedPath, overwriteExpected);
             return true;
         }
         catch (Exception ex)
@@ -604,6 +603,13 @@ public class ProjectScaffolder
             }
 
             await File.WriteAllTextAsync(fullPath, fileContent, cancellationToken);
+
+            var relocated = TryRelocateMisplacedScaffold(fileName, ForceOverwrite);
+            if (relocated)
+            {
+                OnOutput?.Invoke($"[INFO] Relocated misplaced {fileName} to expected location.");
+            }
+
             OnOutput?.Invoke($"\n[SUCCESS] Created {fileName}");
             OnScaffoldComplete?.Invoke(fileName, true);
             return true;
